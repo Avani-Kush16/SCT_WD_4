@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Charming TaskMaster 🌟</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="bg-gradient-to-br from-amber-50 to-orange-100 min-h-screen py-10 px-4 font-sans">
+
+    <div class="max-w-md mx-auto bg-white rounded-2xl shadow-xl border-4 border-amber-200 overflow-hidden p-6 relative">
+        
+        <div class="text-center border-b-2 border-dashed border-amber-200 pb-4 mb-6">
+            <span class="text-4xl">(๑•̀ㅂ•́)و✧</span>
+            <h1 class="text-3xl font-extrabold text-amber-900 mt-2">TaskMaster Buddy</h1>
+            <p class="text-xs text-amber-600 font-medium tracking-wide uppercase mt-1">Let's get things done together! ✨</p>
+        </div>
+
+        <form id="todo-form" class="space-y-4 bg-amber-50 p-4 rounded-xl border border-amber-200 shadow-inner mb-6">
+            <div>
+                <label class="block text-xs font-bold text-amber-800 uppercase mb-1"> What's your goal? 🎯</label>
+                <input type="text" id="task-input" placeholder="Type a task here..." required 
+                    class="w-full p-2.5 rounded-lg border-2 border-amber-200 bg-white focus:outline-none focus:border-amber-500 text-slate-700">
+            </div>
+            
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-xs font-bold text-amber-800 uppercase mb-1">Category 📁</label>
+                    <select id="category-input" class="w-full p-2.5 rounded-lg border-2 border-amber-200 bg-white focus:outline-none focus:border-amber-500 text-slate-700">
+                        <option value="Personal">Personal 🏠</option>
+                        <option value="Work">Work 💼</option>
+                        <option value="Shopping">Shopping 🛒</option>
+                        <option value="Health">Health 🏃‍♂️</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-amber-800 uppercase mb-1">When? ⏰</label>
+                    <input type="datetime-local" id="datetime-input" 
+                        class="w-full p-2 border-2 border-amber-200 rounded-lg bg-white focus:outline-none focus:border-amber-500 text-slate-700 text-sm">
+                </div>
+            </div>
+
+            <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 active:translate-y-0.5 text-white font-bold py-2.5 px-4 rounded-lg transition duration-150 shadow-md flex items-center justify-center gap-2 cursor-pointer">
+                <span>(っ＾▿＾)</span> Add Task!
+            </button>
+        </form>
+
+        <div class="flex items-center justify-between gap-1 mb-6 bg-amber-100/60 p-1.5 rounded-xl border border-amber-200/60 text-xs font-bold">
+            <button onclick="filterTasks('all')" id="filter-all" class="flex-1 py-1.5 rounded-lg text-center transition bg-amber-500 text-white shadow-sm cursor-pointer">
+                (･̀ᴗ･̀)All
+            </button>
+            <button onclick="filterTasks('active')" id="filter-active" class="flex-1 py-1.5 rounded-lg text-center transition text-amber-800 hover:bg-amber-50 cursor-pointer">
+                (•̀ᴗ•́) Active
+            </button>
+            <button onclick="filterTasks('completed')" id="filter-completed" class="flex-1 py-1.5 rounded-lg text-center transition text-amber-800 hover:bg-amber-50 cursor-pointer">
+                (▀̿Ĺ̯▀̿) Done
+            </button>
+        </div>
+
+        <div class="flex justify-between items-center mb-3">
+            <h2 class="text-sm font-bold text-amber-800 uppercase tracking-wider flex items-center gap-1">
+                <span>📋</span> Quests List
+            </h2>
+            <span id="task-counter" class="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md">0 items left</span>
+        </div>
+
+        <ul id="task-list" class="space-y-3 mb-4">
+            </ul>
+
+        <div class="text-right border-t border-amber-100 pt-3">
+            <button onclick="clearCompleted()" class="text-xs font-bold text-red-500 hover:text-red-700 transition cursor-pointer">
+                (╯°□°)╯︵ 🧹 Clear All Completed
+            </button>
+        </div>
+    </div>
+
+    <div class="text-center text-amber-700 mt-6 text-sm font-medium">
+        <p> Keep moving forward! ٩(ˊᗜˋ*)و </p>
+    </div>
+
+    <script>
+        // State Management - pull existing tasks from Local Storage or build a blank array
+        let tasks = JSON.parse(localStorage.getItem('buddy_tasks')) || [];
+        let filterMode = 'all';
+
+        const todoForm = document.getElementById('todo-form');
+        const taskInput = document.getElementById('task-input');
+        const categoryInput = document.getElementById('category-input');
+        const datetimeInput = document.getElementById('datetime-input');
+        const taskList = document.getElementById('task-list');
+        const taskCounter = document.getElementById('task-counter');
+
+        // Form Submission to generate a data Object
+        todoForm.addEventListener('submit', function(event) {
+            event.preventDefault(); 
+
+            const newTask = {
+                id: Date.now(),
+                title: taskInput.value,
+                category: categoryInput.value,
+                datetime: datetimeInput.value,
+                completed: false
+            };
+
+            tasks.push(newTask);
+            saveAndRender();
+
+            taskInput.value = '';
+            datetimeInput.value = '';
+        });
+
+        // Toggle task item checked true/false state
+        function toggleComplete(id) {
+            tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+            saveAndRender();
+        }
+
+        // Delete a task completely
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveAndRender();
+        }
+
+        // Switch filter mode and style the buttons
+        function filterTasks(mode) {
+            filterMode = mode;
+            ['all', 'active', 'completed'].forEach(m => {
+                const btn = document.getElementById(`filter-${m}`);
+                if (m === mode) {
+                    btn.className = "flex-1 py-1.5 rounded-lg text-center transition bg-amber-500 text-white shadow-sm cursor-pointer";
+                } else {
+                    btn.className = "flex-1 py-1.5 rounded-lg text-center transition text-amber-800 hover:bg-amber-50 cursor-pointer";
+                }
+            });
+            renderTasks();
+        }
+
+        // Turn list row into editable inputs
+        function startEdit(id) {
+            const targetLi = document.getElementById(`task-row-${id}`);
+            const currentTask = tasks.find(t => t.id === id);
+
+            targetLi.innerHTML = `
+                <div class="w-full space-y-2 p-1">
+                    <input type="text" id="edit-title-${id}" value="${currentTask.title}" class="w-full p-2 text-sm border-2 border-amber-300 rounded-lg bg-white focus:outline-none">
+                    <div class="flex items-center gap-1">
+                        <input type="datetime-local" id="edit-date-${id}" value="${currentTask.datetime}" class="p-1.5 text-xs border-2 border-amber-300 rounded-lg bg-white flex-grow focus:outline-none">
+                        <button onclick="saveEdit(${id})" class="bg-emerald-500 text-white text-xs px-2.5 py-2 rounded-lg font-bold hover:bg-emerald-600 cursor-pointer">(✔)</button>
+                        <button onclick="renderTasks()" class="bg-slate-400 text-white text-xs px-2.5 py-2 rounded-lg font-bold hover:bg-slate-500 cursor-pointer">(✖)</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Save modifications back to target object in data array
+        function saveEdit(id) {
+            const updatedTitle = document.getElementById(`edit-title-${id}`).value.trim();
+            const updatedDate = document.getElementById(`edit-date-${id}`).value;
+
+            if(!updatedTitle) return;
+
+            tasks = tasks.map(t => t.id === id ? { ...t, title: updatedTitle, datetime: updatedDate } : t);
+            saveAndRender();
+        }
+
+        // Wipe all checked items out at once
+        function clearCompleted() {
+            tasks = tasks.filter(t => !t.completed);
+            saveAndRender();
+        }
+
+        // Formats time strings beautifully
+        function formatDisplayDate(dateString) {
+            if (!dateString) return '';
+            const options = { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+            return new Date(dateString).toLocaleDateString('en-US', options);
+        }
+
+        // Local Storage Helper save step
+        function saveAndRender() {
+            localStorage.setItem('buddy_tasks', JSON.stringify(tasks));
+            renderTasks();
+        }
+
+        // Core render system loop
+        function renderTasks() {
+            taskList.innerHTML = '';
+
+            // 1. Check array display filters
+            let displayList = tasks;
+            if (filterMode === 'active') displayList = tasks.filter(t => !t.completed);
+            if (filterMode === 'completed') displayList = tasks.filter(t => t.completed);
+
+            // 2. Count active remaining items
+            const remainingCount = tasks.filter(t => !t.completed).length;
+            taskCounter.innerText = `${remainingCount} item${remainingCount !== 1 ? 's' : ''} left`;
+
+            if(displayList.length === 0) {
+                taskList.innerHTML = `<li class="text-center text-amber-600/60 py-6 text-sm font-medium">No quests found here! ✨</li>`;
+                return;
+            }
+
+            // 3. Loop and paint individual rows
+            displayList.forEach(task => {
+                const li = document.createElement('li');
+                li.id = `task-row-${task.id}`;
+                li.className = `flex items-center justify-between p-3.5 bg-amber-50/60 rounded-xl border border-amber-100 transition shadow-sm ${task.completed ? 'opacity-50 bg-slate-100/80 border-slate-200' : ''}`;
+
+                const tagColors = {
+                    Personal: 'bg-blue-100 text-blue-800 border-blue-200',
+                    Work: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+                    Shopping: 'bg-pink-100 text-pink-800 border-pink-200',
+                    Health: 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                };
+
+                li.innerHTML = `
+                    <div class="flex items-start space-x-3 min-w-0 flex-grow">
+                        <button onclick="toggleComplete(${task.id})" class="text-xl mt-0.5 focus:outline-none cursor-pointer select-none">
+                            ${task.completed ? '✅' : 'O'}
+                        </button>
+                        <div class="truncate flex-grow">
+                            <p class="font-bold text-amber-950 text-base break-words ${task.completed ? 'line-through text-slate-400' : ''}">${task.title}</p>
+                            <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+                                <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md border ${tagColors[task.category] || 'bg-slate-100'}">
+                                    ${task.category}
+                                </span>
+                                ${task.datetime ? `
+                                    <span class="text-xs text-amber-700/80 font-medium flex items-center gap-1">
+                                        ⏱️ ${formatDisplayDate(task.datetime)}
+                                    </span>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-1 ml-2 shrink-0">
+                        <button onclick="startEdit(${task.id})" class="p-1 text-xs text-amber-600 hover:text-indigo-600 hover:bg-amber-100 rounded-md font-bold transition cursor-pointer" title="Edit Task">
+                            (•ิ_•ิ)?
+                        </button>
+                        <button onclick="deleteTask(${task.id})" class="p-1 text-xs text-amber-400 hover:text-red-500 hover:bg-red-50 rounded-md font-bold transition cursor-pointer" title="Delete Task">
+                            (×_×)
+                        </button>
+                    </div>
+                `;
+                taskList.appendChild(li);
+            });
+        }
+
+        // Start initialization sequence by pulling storage data
+        renderTasks();
+    </script>
+</body>
+</html>
